@@ -114,6 +114,35 @@ async function fetchProductOptions(
   }
 }
 
+// The product's image URLs, offered as one-click picks for image swatches.
+async function fetchProductImages(
+  graphql: AdminGraphql,
+  productId: string | null | undefined,
+): Promise<string[]> {
+  if (!productId) return [];
+  try {
+    const resp = await graphql(
+      `#graphql
+        query QbProductImages($id: ID!) {
+          product(id: $id) {
+            images(first: 30) {
+              nodes {
+                url
+              }
+            }
+          }
+        }`,
+      { variables: { id: productId } },
+    );
+    const json = await resp.json();
+    return (json?.data?.product?.images?.nodes ?? [])
+      .map((n: any) => n?.url as string)
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { session, admin } = await authenticate.admin(request);
   if (params.id === "new") {
@@ -124,6 +153,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
       createType: normalizeOfferType(url.searchParams.get("type")),
       createAccent: url.searchParams.get("accent"),
       productOptions: [] as ProductOption[],
+      productImages: [] as string[],
     };
   }
 
@@ -133,12 +163,14 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
     admin.graphql,
     offer.productId,
   );
+  const productImages = await fetchProductImages(admin.graphql, offer.productId);
   return {
     offer,
     shop: session.shop,
     createType: null,
     createAccent: null,
     productOptions,
+    productImages,
   };
 };
 
@@ -301,6 +333,7 @@ export default function OfferEditor() {
     createType,
     createAccent,
     productOptions: loadedOptions,
+    productImages: loadedImages,
   } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigate = useNavigate();
@@ -336,12 +369,18 @@ export default function OfferEditor() {
   const [productOptions, setProductOptions] = useState<ProductOption[]>(
     loadedOptions ?? [],
   );
+  const [productImages, setProductImages] = useState<string[]>(
+    loadedImages ?? [],
+  );
   // "Add swatches" modal: drafts are committed to the theme only on Apply.
   const [swatchModalOpen, setSwatchModalOpen] = useState(false);
   const [draftPickerType, setDraftPickerType] =
     useState<VariantPickerType>("dropdown");
   const [draftSwatchSize, setDraftSwatchSize] = useState(36);
   const [draftOption, setDraftOption] = useState("");
+  const [draftSwatchImages, setDraftSwatchImages] = useState<
+    Record<string, string>
+  >({});
   const [draftSwatchColors, setDraftSwatchColors] = useState<
     Record<string, string>
   >({});
@@ -397,6 +436,7 @@ export default function OfferEditor() {
     setDraftSwatchSize(theme.swatchSize);
     setDraftOption(theme.swatchOption || (productOptions[0]?.name ?? ""));
     setDraftSwatchColors({ ...theme.swatchColors });
+    setDraftSwatchImages({ ...theme.swatchImages });
     setSwatchModalOpen(true);
   };
   const applySwatchModal = () => {
@@ -406,6 +446,7 @@ export default function OfferEditor() {
       swatchSize: draftSwatchSize,
       swatchOption: productOptions.length > 0 ? draftOption : current.swatchOption,
       swatchColors: draftSwatchColors,
+      swatchImages: draftSwatchImages,
     }));
     setSwatchModalOpen(false);
   };
@@ -437,6 +478,9 @@ export default function OfferEditor() {
     // Capture the picked product's options so the swatch modal / preview show
     // the real options. The resource picker exposes option values directly or
     // under `optionValues`; handle both shapes defensively.
+    setProductImages(
+      (product.images ?? []).map((i: any) => i?.originalSrc as string).filter(Boolean),
+    );
     setProductOptions(
       (product.options ?? []).map((o: any) => ({
         name: o.name as string,
@@ -1960,6 +2004,78 @@ export default function OfferEditor() {
                   ))}
                 </BlockStack>
               )}
+              {draftPickerType === "image" && swatchValues.length > 0 && (
+                <BlockStack gap="300">
+                  <Text as="span" variant="headingSm">
+                    Images for {swatchOptionName}
+                  </Text>
+                  <Text as="p" variant="bodySm" tone="subdued">
+                    Leave a value empty to use that variant's own photo. Pick
+                    one of the product's images, or paste a Shopify-hosted link
+                    (cdn.shopify.com).
+                  </Text>
+                  {swatchValues.map((val) => (
+                    <BlockStack key={val} gap="100">
+                      <TextField
+                        label={val}
+                        autoComplete="off"
+                        placeholder="Auto (variant photo)"
+                        value={draftSwatchImages[val] ?? ""}
+                        onChange={(v) =>
+                          setDraftSwatchImages((c) => ({ ...c, [val]: v }))
+                        }
+                        error={
+                          draftSwatchImages[val] &&
+                          !/^https:\/\/cdn\.shopify\.com\//.test(
+                            draftSwatchImages[val],
+                          )
+                            ? "Must be a https://cdn.shopify.com link"
+                            : undefined
+                        }
+                      />
+                      {productImages.length > 0 && (
+                        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                          {productImages.slice(0, 12).map((src) => (
+                            <button
+                              key={src}
+                              type="button"
+                              aria-label={`Use this image for ${val}`}
+                              onClick={() =>
+                                setDraftSwatchImages((c) => ({
+                                  ...c,
+                                  [val]: src,
+                                }))
+                              }
+                              style={{
+                                width: 36,
+                                height: 36,
+                                padding: 0,
+                                cursor: "pointer",
+                                borderRadius: 6,
+                                overflow: "hidden",
+                                border:
+                                  draftSwatchImages[val] === src
+                                    ? "2px solid #005bd3"
+                                    : "1px solid #ccc",
+                              }}
+                            >
+                              <img
+                                src={src}
+                                alt=""
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "cover",
+                                }}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </BlockStack>
+                  ))}
+                </BlockStack>
+              )}
             </BlockStack>
           </Box>
           <Box minWidth="280px">
@@ -1974,6 +2090,7 @@ export default function OfferEditor() {
                 optionName={swatchOptionName}
                 values={swatchValues}
                 colors={draftSwatchColors}
+                images={draftSwatchImages}
               />
             </BlockStack>
           </Box>
@@ -2008,6 +2125,7 @@ function VariantPickerMock({
   optionName,
   values,
   colors,
+  images,
 }: {
   theme: WidgetTheme;
   pickerType: VariantPickerType;
@@ -2016,6 +2134,7 @@ function VariantPickerMock({
   optionName: string;
   values: string[];
   colors?: Record<string, string>;
+  images?: Record<string, string>;
 }) {
   const vals = values.length > 0 ? values : SAMPLE_VALUES;
   if (theme.swatchOption && optionName !== theme.swatchOption) pickerType = "dropdown";
@@ -2101,6 +2220,7 @@ function VariantPickerMock({
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
+                      overflow: "hidden",
                       borderRadius: 8,
                       fontSize: "0.6em",
                       color: theme.labelColor,
@@ -2110,7 +2230,19 @@ function VariantPickerMock({
                       }`,
                     }}
                   >
-                    img
+                    {(images ?? theme.swatchImages)[v] ? (
+                      <img
+                        src={(images ?? theme.swatchImages)[v]}
+                        alt=""
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
+                    ) : (
+                      "img"
+                    )}
                   </span>
                 ) : (
                   <span
@@ -2153,6 +2285,7 @@ function SwatchPreview({
   optionName,
   values,
   colors,
+  images,
 }: {
   theme: WidgetTheme;
   pickerType: VariantPickerType;
@@ -2160,6 +2293,7 @@ function SwatchPreview({
   optionName: string;
   values: string[];
   colors?: Record<string, string>;
+  images?: Record<string, string>;
 }) {
   return (
     <div
@@ -2192,6 +2326,7 @@ function SwatchPreview({
         optionName={optionName}
         values={values}
         colors={colors}
+        images={images}
       />
     </div>
   );

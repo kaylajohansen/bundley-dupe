@@ -120,6 +120,9 @@ export type CountdownAlignment = (typeof COUNTDOWN_ALIGNMENTS)[number];
 //   color    – color circle swatches (swatch background = the option value)
 //   button   – pill/button swatches showing the value text
 //   image    – thumbnail swatches using each option value's variant image
+// Image swatches may only point at Shopify's own CDN (no third-party hosts).
+const SAFE_SWATCH_IMAGE = /^https:\/\/cdn\.shopify\.com\/[^\s"'<>\\]{1,500}$/;
+
 export const VARIANT_PICKER_TYPES = ["dropdown", "color", "button", "image"] as const;
 export type VariantPickerType = (typeof VARIANT_PICKER_TYPES)[number];
 
@@ -149,6 +152,7 @@ export type WidgetTheme = ThemeColors & {
   hideOtherProductsOnVariant: boolean; // [staged] hide other products once a variant is picked
   variantPickerType: VariantPickerType; // how the per-item pickers render (dropdown/color/button)
   swatchSize: number; // swatch size in px (used by color/button picker types)
+  swatchImages: Record<string, string>; // option value -> Shopify-hosted image URL for image swatches
   swatchOption: string; // option name that gets swatches ("" = every option); others stay dropdowns
   swatchColors: Record<string, string>; // option value -> hex color for color swatches
 
@@ -226,6 +230,7 @@ export const DEFAULT_THEME: WidgetTheme = {
   variantPickerType: "dropdown",
   swatchSize: 36,
   swatchOption: "",
+  swatchImages: {},
   swatchColors: {},
   visibilityScope: "SPECIFIC",
   excludeB2B: false,
@@ -334,6 +339,14 @@ export function normalizeTheme(partial?: Partial<WidgetTheme> | null): WidgetThe
       result.variantPickerType = partial.variantPickerType as VariantPickerType;
     if (typeof partial.swatchSize === "number" && partial.swatchSize > 0)
       result.swatchSize = partial.swatchSize;
+    if (partial.swatchImages && typeof partial.swatchImages === "object") {
+      const images: Record<string, string> = {};
+      for (const [k, v] of Object.entries(partial.swatchImages)) {
+        if (typeof v === "string" && SAFE_SWATCH_IMAGE.test(v.trim()))
+          images[k] = v.trim();
+      }
+      result.swatchImages = images;
+    }
     if (typeof partial.swatchOption === "string")
       result.swatchOption = partial.swatchOption.trim().slice(0, 80);
     if (partial.swatchColors && typeof partial.swatchColors === "object") {

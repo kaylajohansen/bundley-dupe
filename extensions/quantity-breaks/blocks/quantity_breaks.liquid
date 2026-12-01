@@ -361,7 +361,7 @@
                                     {%- assign is_sel = false -%}
                                     {%- if value == sel_value -%}{%- assign is_sel = true -%}{%- endif -%}
                                     {%- assign swatch_bg = theme.swatchColors[value] | default: value | downcase | remove: ' ' -%}
-{%- assign swatch_img = nil -%}
+{%- assign swatch_img = nil -%}{%- assign swatch_override = theme.swatchImages[value] -%}
 {%- if picker_type == 'image' -%}{%- for v in product.variants -%}{%- if v.options[opt_i] == value and v.featured_image -%}{%- assign swatch_img = v.featured_image -%}{%- break -%}{%- endif -%}{%- endfor -%}{%- endif -%}
                                     <button
                                       type="button"
@@ -372,7 +372,7 @@
                                       aria-label="{{ option.name | escape }}: {{ value | escape }}"
                                       aria-pressed="{% if is_sel %}true{% else %}false{% endif %}"
                                       title="{{ value | escape }}"
-                                    >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
+                                    >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_override != blank %}<img src="{{ swatch_override | escape }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% elsif swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
                                   {%- endunless -%}
                                 {%- endfor -%}
                               </div>
@@ -502,7 +502,7 @@
                                       {%- assign bi_is_sel = false -%}
                                       {%- if value == bi_sel_value -%}{%- assign bi_is_sel = true -%}{%- endif -%}
                                       {%- assign swatch_bg = theme.swatchColors[value] | default: value | downcase | remove: ' ' -%}
-{%- assign swatch_img = nil -%}
+{%- assign swatch_img = nil -%}{%- assign swatch_override = theme.swatchImages[value] -%}
 {%- if picker_type == 'image' -%}{%- for v in item_product.variants -%}{%- if v.options[opt_i] == value and v.featured_image -%}{%- assign swatch_img = v.featured_image -%}{%- break -%}{%- endif -%}{%- endfor -%}{%- endif -%}
                                       <button
                                         type="button"
@@ -513,7 +513,7 @@
                                         aria-label="{{ option.name | escape }}: {{ value | escape }}"
                                         aria-pressed="{% if bi_is_sel %}true{% else %}false{% endif %}"
                                         title="{{ value | escape }}"
-                                      >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
+                                      >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_override != blank %}<img src="{{ swatch_override | escape }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% elsif swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
                                     {%- endunless -%}
                                   {%- endfor -%}
                                 </div>
@@ -705,7 +705,7 @@
                             {%- assign is_sel = false -%}
                             {%- if value == sel_value -%}{%- assign is_sel = true -%}{%- endif -%}
                             {%- assign swatch_bg = theme.swatchColors[value] | default: value | downcase | remove: ' ' -%}
-{%- assign swatch_img = nil -%}
+{%- assign swatch_img = nil -%}{%- assign swatch_override = theme.swatchImages[value] -%}
 {%- if picker_type == 'image' -%}{%- for v in product.variants -%}{%- if v.options[opt_i] == value and v.featured_image -%}{%- assign swatch_img = v.featured_image -%}{%- break -%}{%- endif -%}{%- endfor -%}{%- endif -%}
                             <button
                               type="button"
@@ -716,7 +716,7 @@
                               aria-label="{{ option.name | escape }}: {{ value | escape }}"
                               aria-pressed="{% if is_sel %}true{% else %}false{% endif %}"
                               title="{{ value | escape }}"
-                            >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
+                            >{% if picker_type == 'button' %}{{ value }}{% elsif picker_type == 'image' %}{% if swatch_override != blank %}<img src="{{ swatch_override | escape }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% elsif swatch_img %}<img src="{{ swatch_img | image_url: width: 120 }}" alt="{{ value | escape }}" loading="lazy" width="60" height="60">{% else %}<span class="qb-swatch__txt">{{ value }}</span>{% endif %}{% endif %}</button>
                           {%- endunless -%}
                         {%- endfor -%}
                       </div>
