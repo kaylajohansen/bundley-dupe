@@ -393,7 +393,9 @@ export function run(input) {
         Array.isArray(tier.bundleItems) && tier.bundleItems.length > 0;
       const qualifies = isBundleTier
         ? bundleSetsCompleted(tier, total, groups) >= 1
-        : total >= tier.quantity;
+        : total >=
+          tier.quantity +
+            (typeof tier.getQuantity === "number" ? tier.getQuantity : 0);
       if (!qualifies) continue;
       for (const gift of tier.gifts || []) {
         if (!gift || !gift.variantId) continue;

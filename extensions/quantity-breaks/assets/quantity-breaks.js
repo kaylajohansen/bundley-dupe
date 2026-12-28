@@ -439,11 +439,18 @@
       return !!(t.getAttribute("data-qb-bundle-items") || "").trim();
     }
 
+    // Rank breaks by TOTAL units (buy + get), not the buy quantity: "2 packs"
+    // and "buy 2, get 1" both have buy quantity 2 but are different steps.
+    function totalUnits(t) {
+      var radio = t.querySelector(".qb-radio");
+      return (radio && parseInt(radio.value, 10)) || 0;
+    }
+
     function giftItems(selectedLabel) {
-      var selQty = parseInt(selectedLabel.getAttribute("data-qty"), 10) || 0;
+      var selQty = totalUnits(selectedLabel);
       var byId = {};
       tiers.forEach(function (t) {
-        var tq = parseInt(t.getAttribute("data-qty"), 10) || 0;
+        var tq = totalUnits(t);
         if (t !== selectedLabel) {
           if (isBundle(selectedLabel) || isBundle(t)) return;
           if (tq > selQty) return;
