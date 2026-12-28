@@ -429,15 +429,25 @@
 
     var variants = parseVariants(widget);
 
-    // Free gifts for the selected tier: every gift on that tier and on any
-    // lower tier (granted "at/above" its quantity), keyed by variant with the
-    // highest granted quantity.
+    // Free gifts for the selected tier. A plain quantity tier gets its own
+    // gifts plus those of lower plain tiers (granted "at/above" its quantity),
+    // keyed by variant with the highest granted quantity. Bundle breaks are
+    // separate choices, not steps on a ladder (they usually all share main
+    // quantity 1), so a bundle break gets only its own gifts and never passes
+    // them on to another break.
+    function isBundle(t) {
+      return !!(t.getAttribute("data-qb-bundle-items") || "").trim();
+    }
+
     function giftItems(selectedLabel) {
       var selQty = parseInt(selectedLabel.getAttribute("data-qty"), 10) || 0;
       var byId = {};
       tiers.forEach(function (t) {
         var tq = parseInt(t.getAttribute("data-qty"), 10) || 0;
-        if (tq > selQty) return;
+        if (t !== selectedLabel) {
+          if (isBundle(selectedLabel) || isBundle(t)) return;
+          if (tq > selQty) return;
+        }
         (t.getAttribute("data-qb-gifts") || "").split(",").forEach(function (
           pair,
         ) {
